@@ -1,0 +1,217 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>MessMate Prototype</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: one phone-sized column with a facilitator panel underneath. Screens follow CP5 (choose meal, crowd status, quieter time, visit decision, feedback) plus the unavailable state. */
+:root{
+  --bg:#eceff4; --phone:#ffffff; --fg:#1b2140; --muted:#5d6580; --line:#d7dce8;
+  --accent:#232c63; --accent-fg:#ffffff; --soft:#e9ecf7;
+  --low:#1b7f45; --low-bg:#e1f3e8;
+  --mod:#7a5200; --mod-bg:#fcefc9;
+  --high:#b3261e; --high-bg:#fbe3e0;
+  --font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0d1220; --phone:#141b30; --fg:#e8ebf7; --muted:#a1a9c4; --line:#283050;
+  --accent:#8fa2ff; --accent-fg:#0d1220; --soft:#1d2644;
+  --low:#6ad493; --low-bg:#14321f;
+  --mod:#f2c761; --mod-bg:#3a2f10;
+  --high:#ff8d83; --high-bg:#3e1a17; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0d1220; --phone:#141b30; --fg:#e8ebf7; --muted:#a1a9c4; --line:#283050;
+  --accent:#8fa2ff; --accent-fg:#0d1220; --soft:#1d2644;
+  --low:#6ad493; --low-bg:#14321f;
+  --mod:#f2c761; --mod-bg:#3a2f10;
+  --high:#ff8d83; --high-bg:#3e1a17; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:15px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:16px;margin:0}
+.stage{max-width:400px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.phone{background:var(--phone);border:1px solid var(--line);border-radius:22px;overflow:hidden;display:flex;flex-direction:column;min-height:640px}
+.bar{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);min-height:52px}
+.bar h1{margin:0;font-size:17px;font-weight:700}
+.back{background:none;border:0;padding:4px 8px 4px 0;font-size:20px;line-height:1;color:var(--accent);cursor:pointer}
+.sample{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding:8px 16px 0}
+main{flex:1;padding:14px 16px 20px;display:flex;flex-direction:column;gap:12px}
+h2{margin:0;font-size:16px}
+p{margin:0}
+.muted{color:var(--muted)}
+.small{font-size:13px;color:var(--muted)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible+span{outline:3px solid var(--accent);outline-offset:2px}
+.opt{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer}
+.opt input{accent-color:var(--accent);width:18px;height:18px;margin:0}
+.opt:has(input:checked){border-color:var(--accent);background:var(--soft)}
+.btn{width:100%;border-radius:12px;padding:13px 16px;font-weight:700;border:1px solid var(--accent);background:var(--accent);color:var(--accent-fg)}
+.btn.alt{background:var(--soft);color:var(--accent);border-color:var(--line)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.tile{border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:4px;border:2px solid transparent}
+.tile b{font-size:20px;letter-spacing:.02em}
+.low{background:var(--low-bg);color:var(--low)}
+.mod{background:var(--mod-bg);color:var(--mod)}
+.high{background:var(--high-bg);color:var(--high)}
+.levels{display:flex;flex-direction:column;gap:8px}
+.lv{border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center;border:2px solid transparent}
+.lv .ic{font-weight:800;width:24px;height:24px;border-radius:6px;background:currentColor;display:grid;place-items:center;flex:none}
+.lv .ic i{font-style:normal;color:var(--phone);font-size:14px}
+.lv b{display:block;letter-spacing:.03em}
+.lv small{display:block;color:inherit;opacity:.9}
+.lv.on{border-color:currentColor}
+.tag{font-size:10.5px;font-weight:800;letter-spacing:.06em;border-radius:999px;padding:2px 8px;background:currentColor;margin-left:auto;white-space:nowrap}
+.tag span{color:var(--phone)}
+.box{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.box .l{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.box .v{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--phone);border-radius:999px;padding:7px 12px;font-weight:600}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.verdict{border-radius:12px;padding:12px 14px}
+.row{display:flex;justify-content:space-between;gap:10px}
+.note{font-size:13px;color:var(--muted);border-left:3px solid var(--line);padding-left:10px}
+fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+legend{font-weight:700;padding:0;margin-bottom:6px}
+.fac{border:1px dashed var(--line);border-radius:14px;padding:12px 14px;font-size:13px;display:flex;flex-direction:column;gap:8px}
+.fac h3{margin:0;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.fac label{display:flex;gap:8px;align-items:center}
+.fac button{border:1px solid var(--line);background:none;border-radius:8px;padding:6px 10px;align-self:flex-start}
+.fac details p{margin-top:6px}
+@media (prefers-reduced-motion:no-preference){main{animation:in .16s ease-out}@keyframes in{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}}}
+</style>
+
+<div class="stage">
+  <div class="phone">
+    <div class="sample">Prototype · sample values, not live measurements</div>
+    <div class="bar" id="bar"></div>
+    <main id="main"></main>
+  </div>
+  <div class="fac">
+    <h3>Facilitator controls (not part of the prototype)</h3>
+    <label><input type="checkbox" id="sim"> Simulate "no live update" for Task C</label>
+    <button id="restart" type="button">Restart session</button>
+    <details>
+      <summary>Task wording from the CP5 test script</summary>
+      <p><b>A.</b> "You are planning to go for lunch. Before leaving, you want to find out how busy the mess is. Show us what you would do."</p>
+      <p><b>B.</b> "The screen is showing a crowd level and an estimated waiting-time range. What do you understand from this, and what would you do next?"</p>
+      <p><b>C.</b> "You want to check the mess crowd, but the latest information is not available. Show us what you would do."</p>
+      <p><b>D.</b> "You have finished your meal and want to share how the visit went. Show us how you would give feedback."</p>
+    </details>
+  </div>
+</div>
+
+<script>
+const LV={
+  low:{cls:"low",name:"LOW",title:"LOW CROWD",icon:"✓",desc:"Less crowded, comfortable to visit."},
+  mod:{cls:"mod",name:"MODERATE",title:"MODERATE CROWD",icon:"–",desc:"Some crowd, short waiting time."},
+  high:{cls:"high",name:"HIGH",title:"HIGH CROWD",icon:"!",desc:"Very crowded, longer waiting time."}
+};
+// Sample values only. Lunch matches the CP5 prototype (Moderate, 10-15 min, 12:30 PM, quieter 1:30-2:00 PM).
+const DATA={
+  Breakfast:{lv:"high",min:15,max:20,updated:"8:15 AM",quiet:"9:00–9:30 AM"},
+  Lunch:{lv:"mod",min:10,max:15,updated:"12:30 PM",quiet:"1:30–2:00 PM"},
+  Dinner:{lv:"mod",min:12,max:15,updated:"7:30 PM",quiet:"8:00–8:30 PM"}
+};
+const WALK_TO=10, WALK_BACK=10, EAT=20;
+const fresh=()=>({screen:"meal",meal:null,minutes:60,rechecked:false,staff:false,retryMsg:false,lvl:null,useful:null,done:false});
+let S=fresh();
+const $=id=>document.getElementById(id);
+const sim=()=>$("sim").checked;
+
+function bar(title,back){
+  $("bar").innerHTML=(back?`<button class="back" data-go="${back}" aria-label="Back">←</button>`:"")+`<h1>${title}</h1>`;
+}
+function screens(){
+  const d=DATA[S.meal]||{}, L=LV[d.lv]||{};
+  switch(S.screen){
+  case "meal":
+    bar("Choose Meal");
+    return `<div><h2>Welcome to MessMate</h2><p class="muted">Plan your mess visit by checking the reported crowd level.</p></div>
+    <fieldset><legend>Choose your meal</legend>
+      ${["Breakfast","Lunch","Dinner"].map(m=>`<label class="opt"><input type="radio" name="meal" value="${m}" ${S.meal===m?"checked":""}><span>${m}</span></label>`).join("")}
+    </fieldset>
+    <p class="small">Select the meal period you want to check.</p>
+    <button class="btn" data-act="check" ${S.meal?"":"disabled"}>Check Crowd</button>`;
+  case "status":
+    bar("Crowd Status","meal");
+    return `<h2>${S.meal} — Current Status</h2>
+    <div class="tile ${L.cls}" aria-live="polite"><b>${L.title}</b><span>${L.desc}</span></div>
+    <div class="box"><span class="l">Estimated wait</span><span class="v">${d.min}–${d.max} minutes</span></div>
+    <div class="levels" aria-label="What the levels mean">
+      ${Object.entries(LV).map(([k,v])=>`<div class="lv ${v.cls} ${d.lv===k?"on":""}"><span class="ic"><i>${v.icon}</i></span><span><b>${v.name}</b><small>${v.desc}</small></span>${d.lv===k?`<span class="tag"><span>NOW</span></span>`:""}</div>`).join("")}
+    </div>
+    <div class="box"><span class="l">Status information</span>
+      <p class="small">Example prototype status. Actual crowd updates depend on information provided by the mess.</p>
+      <p class="small">Last updated: ${S.rechecked?bump(d.updated):d.updated} (sample)</p></div>
+    <button class="btn alt" data-go="quiet">See Quieter Time</button>`;
+  case "quiet":
+    bar("Quieter Time","status");
+    return `<h2>Plan a less busy visit</h2>
+    <div class="tile mod" style="background:var(--mod-bg)"><b>LESS BUSY WINDOW</b></div>
+    <div class="box"><span class="l">Suggested</span><span class="v">${d.quiet}</span></div>
+    <p class="small">This is a suggested time window based on the sample crowd pattern shown in this prototype.</p>
+    <h2>Your options</h2>
+    <button class="btn alt" data-go="decision">Plan for Later</button>
+    <button class="btn alt" data-go="status">View Current Status</button>`;
+  case "decision":{
+    bar("Visit Decision","quiet");
+    const nmin=WALK_TO+d.min+EAT+WALK_BACK, nmax=WALK_TO+d.max+EAT+WALK_BACK, m=S.minutes;
+    let vcls,vt;
+    if(m>=nmax){vcls="low";vt=`Enough time. About ${m-nmax} min to spare even with the longer wait.`}
+    else if(m>=nmin){vcls="mod";vt="Tight. It works only if the wait is at the short end of the range."}
+    else{vcls="high";vt="Not enough time for a full meal now. Consider the quieter time."}
+    return `<h2>Your meal visit plan</h2>
+    <div class="tile ${L.cls}"><b>${S.meal.toUpperCase()} — ${L.name}</b></div>
+    <div class="box"><span class="l">Before you go</span><p class="small">Crowd levels may change. Check the status again if you are visiting later.</p></div>
+    <div class="box"><span class="l">Do I have enough time?</span>
+      <p class="small">Minutes until my next class</p>
+      <div class="chips">${[45,60,75,90,120].map(n=>`<button class="chip" data-act="min" data-n="${n}" aria-pressed="${S.minutes===n}">${n}</button>`).join("")}</div>
+      <div class="verdict ${vcls}">${vt}</div>
+      <p class="small">${WALK_TO} walk + ${d.min}–${d.max} wait + ${EAT} eat + ${WALK_BACK} walk back = ${nmin}–${nmax} min</p></div>
+    <button class="btn" data-go="feedback">Go to Mess Now</button>
+    <button class="btn alt" data-act="again">Check Again Later</button>
+    <p class="small">If status cannot load, retry or check with mess staff.</p>`;}
+  case "feedback":
+    bar("Feedback","decision");
+    if(S.done) return `<h2>Thank you</h2><p class="muted">Your feedback can help improve future crowd information and mess planning.</p><button class="btn alt" data-act="restart">Start again</button>`;
+    return `<h2>How was your visit?</h2>
+    <p class="small">Your feedback can help improve future crowd information and mess planning. It is optional.</p>
+    <fieldset><legend>Crowd level you experienced</legend>
+      ${["Low","Moderate","High"].map(x=>`<label class="opt"><input type="radio" name="lvl" value="${x}" ${S.lvl===x?"checked":""}><span>${x}</span></label>`).join("")}</fieldset>
+    <fieldset><legend>Was the wait estimate useful?</legend>
+      ${["Yes","No"].map(x=>`<label class="opt"><input type="radio" name="useful" value="${x}" ${S.useful===x?"checked":""}><span>${x}</span></label>`).join("")}</fieldset>
+    <button class="btn" data-act="submit">Submit Feedback</button>
+    <button class="btn alt" data-act="restart">Skip</button>`;
+  case "unavail":
+    bar("Crowd Status","meal");
+    return `<h2>${S.meal} — No live update</h2>
+    <div class="tile high" style="background:var(--high-bg)"><b>CROWD INFORMATION UNAVAILABLE</b><span>The latest crowd level cannot be shown right now.</span></div>
+    ${S.retryMsg?`<div class="verdict mod">Still unavailable. You can try again shortly.</div>`:""}
+    ${S.staff?`<div class="verdict low">Please ask the mess staff at the counter how busy it is.</div>`:""}
+    <button class="btn" data-act="retry">Retry</button>
+    <button class="btn alt" data-act="staff">Ask Mess Staff</button>`;
+  }
+}
+function bump(t){return t.replace(/(\d+):(\d+)/,(m,h,mi)=>h+":"+String(Math.min(59,+mi+15)).padStart(2,"0"))}
+function render(){ $("main").innerHTML=screens(); window.scrollTo(0,0); }
+document.addEventListener("change",e=>{
+  if(e.target.name==="meal"){S.meal=e.target.value;render()}
+  if(e.target.name==="lvl")S.lvl=e.target.value;
+  if(e.target.name==="useful")S.useful=e.target.value;
+});
+document.addEventListener("click",e=>{
+  const g=e.target.closest("[data-go]"); if(g){S.screen=g.dataset.go;render();return}
+  const a=e.target.closest("[data-act]"); if(!a)return;
+  const k=a.dataset.act;
+  if(k==="check"){S.rechecked=false;S.staff=false;S.retryMsg=false;S.screen=sim()?"unavail":"status"}
+  else if(k==="min")S.minutes=+a.dataset.n;
+  else if(k==="again"){S.rechecked=true;S.screen=sim()?"unavail":"status"}
+  else if(k==="retry"){if(sim()){S.retryMsg=true}else{S.screen="status"}}
+  else if(k==="staff")S.staff=true;
+  else if(k==="submit")S.done=true;
+  else if(k==="restart"){S=fresh()}
+  render();
+});
+$("restart").addEventListener("click",()=>{S=fresh();$("sim").checked=false;render()});
+render();
+</script>
+
+</body></html>
